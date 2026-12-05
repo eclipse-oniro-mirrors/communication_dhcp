@@ -59,6 +59,9 @@ public:
      * @Description : Remove the static binding of the given mac on the interface, the bound
      * ip and its lease are released for reuse. Only static bindings are removed.
      *
+     * @note Only the server-side binding is removed. The peer may keep using
+     *       the address; callers must handle ARP/firewall if an immediate
+     *       disconnection is required.
      * @param ifname - interface name the dhcp server runs on.
      * @param macAddr - device mac address to unbind.
      * @return : success - DHCP_E_SUCCESS, failed - others.

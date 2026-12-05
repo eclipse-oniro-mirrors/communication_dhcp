@@ -147,7 +147,7 @@ int CheckRangeAvailability(
         DHCP_LOGD("distribution IP address");
         AddressBinding lease = {0};
         lease.pendingTime = Tmspsec();
-        lease.bindingMode = BIND_PENDING;
+        lease.bindingMode = BIND_MODE_DYNAMIC;
         lease.ipAddress = distIp;
         lease.bindingTime = lease.pendingTime;
         lease.leaseTime = pool->leaseTime;
@@ -606,16 +606,6 @@ int DeleteMacInLease(DhcpAddressPool *pool, AddressBinding *lease)
 namespace {
 constexpr uint32_t MAX_STATIC_BINDING_NUM = 32;
 
-bool IsLeaseAvailableForMac(DhcpAddressPool *pool, uint32_t ipAddress, uint8_t macAddr[DHCP_HWADDR_LENGTH])
-{
-    std::lock_guard<std::mutex> leaseLock(g_leaseTableMutex);
-    auto iter = pool->leaseTable.find(ipAddress);
-    if (iter == pool->leaseTable.end()) {
-        return true;
-    }
-    return AddrEquels(iter->second.chaddr, macAddr, MAC_ADDR_LENGTH) != 0;
-}
-
 bool IsStaticBindingFull(DhcpAddressPool *pool, uint8_t macAddr[DHCP_HWADDR_LENGTH])
 {
     if (!pool || !macAddr) {
@@ -636,7 +626,8 @@ bool IsStaticBindingFull(DhcpAddressPool *pool, uint8_t macAddr[DHCP_HWADDR_LENG
 }
 }  // namespace
 
-int AddStaticBinding(DhcpAddressPool *pool, uint8_t macAddr[DHCP_HWADDR_LENGTH], uint32_t ipAddress)
+static int AddStaticBindingInternal(DhcpAddressPool *pool, uint8_t macAddr[DHCP_HWADDR_LENGTH],
+    uint32_t ipAddress, bool checkLimit)
 {
     if (!pool || !macAddr) {
         DHCP_LOGE("static binding pool or macAddr pointer is null.");
@@ -646,7 +637,7 @@ int AddStaticBinding(DhcpAddressPool *pool, uint8_t macAddr[DHCP_HWADDR_LENGTH],
         DHCP_LOGE("static binding macAddr or ipAddress is empty.");
         return RET_ERROR;
     }
-    if (IsStaticBindingFull(pool, macAddr)) {
+    if (checkLimit && IsStaticBindingFull(pool, macAddr)) {
         DHCP_LOGE("static binding num over limit.");
         return RET_FAILED;
     }
@@ -675,7 +666,7 @@ int AddStaticBinding(DhcpAddressPool *pool, uint8_t macAddr[DHCP_HWADDR_LENGTH],
         auto iter = pool->leaseTable.find(ipAddress);
         if (iter != pool->leaseTable.end() &&
             AddrEquels(iter->second.chaddr, macAddr, MAC_ADDR_LENGTH) == 0) {
-            DHCP_LOGE("static binding ipAddress is already in use.");
+            DHCP_LOGD("static binding ipAddress is already in use.");
             return RET_FAILED;
         }
         /* One mac keeps one lease: drop stale leases left by its previous bindings. */
@@ -695,6 +686,11 @@ int AddStaticBinding(DhcpAddressPool *pool, uint8_t macAddr[DHCP_HWADDR_LENGTH],
     return RET_SUCCESS;
 }
 
+int AddStaticBinding(DhcpAddressPool *pool, uint8_t macAddr[DHCP_HWADDR_LENGTH], uint32_t ipAddress)
+{
+    return AddStaticBindingInternal(pool, macAddr, ipAddress, true);
+}
+
 uint32_t RequestStaticAddress(DhcpAddressPool *pool, uint8_t macAddr[DHCP_HWADDR_LENGTH])
 {
     if (!pool || !macAddr) {
@@ -710,10 +706,19 @@ uint32_t RequestStaticAddress(DhcpAddressPool *pool, uint8_t macAddr[DHCP_HWADDR
         return 0;
     }
 
-    AddressBinding *binding = GetBindingByMac(macAddr);
-    if (binding && binding->ipAddress) {
-        uint32_t reuseIp = binding->ipAddress;
-        if (AddStaticBinding(pool, macAddr, reuseIp) == RET_SUCCESS) {
+    AddressBinding binding = {0};
+    bool hasBinding = false;
+    {
+        std::lock_guard<std::mutex> bindingLock(g_bindingMapMutex);
+        auto iter = g_bindingRecoders.find(macAddrHash(macAddr));
+        if (iter != g_bindingRecoders.end()) {
+            binding = iter->second;
+            hasBinding = true;
+        }
+    }
+    if (hasBinding && binding.ipAddress) {
+        uint32_t reuseIp = binding.ipAddress;
+        if (AddStaticBindingInternal(pool, macAddr, reuseIp, false) == RET_SUCCESS) {
             DHCP_LOGI("request static address reused from binding record.");
             return reuseIp;
         }
@@ -728,7 +733,7 @@ uint32_t RequestStaticAddress(DhcpAddressPool *pool, uint8_t macAddr[DHCP_HWADDR
             }
         }
     }
-    if (leaseIp && AddStaticBinding(pool, macAddr, leaseIp) == RET_SUCCESS) {
+    if (leaseIp && AddStaticBindingInternal(pool, macAddr, leaseIp, false) == RET_SUCCESS) {
         DHCP_LOGI("request static address reused from lease record.");
         return leaseIp;
     }
@@ -743,9 +748,8 @@ uint32_t RequestStaticAddress(DhcpAddressPool *pool, uint8_t macAddr[DHCP_HWADDR
     uint32_t broadcastIp = BroadCastAddress(beginIp, pool->netmask);
     for (uint32_t ipAddress = beginIp; ; ++ipAddress) {
         bool usable = ipAddress != 0 && ipAddress != networkIp && ipAddress != broadcastIp &&
-            ipAddress != pool->serverId && ipAddress != pool->gateway &&
-            IsLeaseAvailableForMac(pool, ipAddress, macAddr);
-        if (usable && AddStaticBinding(pool, macAddr, ipAddress) == RET_SUCCESS) {
+            ipAddress != pool->serverId && ipAddress != pool->gateway;
+        if (usable && AddStaticBindingInternal(pool, macAddr, ipAddress, false) == RET_SUCCESS) {
             DHCP_LOGI("request static address allocated from pool range.");
             return ipAddress;
         }
@@ -759,6 +763,7 @@ uint32_t RequestStaticAddress(DhcpAddressPool *pool, uint8_t macAddr[DHCP_HWADDR
 
 int RemoveStaticBinding(DhcpAddressPool *pool, uint8_t macAddr[DHCP_HWADDR_LENGTH])
 {
+    /* Remove only the server-side binding; the peer may keep using the address. */
     if (!pool || !macAddr) {
         DHCP_LOGE("static binding pool or macAddr pointer is null.");
         return RET_ERROR;

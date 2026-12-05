@@ -124,6 +124,10 @@ ohos_unittest("dhcp_server_unittest") {
     "protected = public",
   ]
 
+  if (dhcp_feature_p2p_admission) {
+    defines += [ "FEATURE_P2P_ADMISSION_SUPPORT" ]
+  }
+
   if (dhcp_hilog_enable) {
     external_deps += [ "hilog:libhilog" ]
     defines += [ "DHCP_HILOG_ENABLE" ]
