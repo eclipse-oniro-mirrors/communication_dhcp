@@ -268,7 +268,8 @@ ErrCode DhcpServerProxy::PutStaticBinding(const std::string& ifname, const std::
         DHCP_LOGE("failed to `%{public}s`,remote service is died!", __func__);
         return DHCP_E_FAILED;
     }
-    MessageParcel data, reply;
+    MessageParcel data;
+    MessageParcel reply;
     MessageOption option;
     if (!data.WriteInterfaceToken(GetDescriptor())) {
         DHCP_LOGE("Write interface token error: %{public}s", __func__);
@@ -313,7 +314,8 @@ ErrCode DhcpServerProxy::RemoveStaticBinding(const std::string& ifname, const st
         DHCP_LOGE("failed to `%{public}s`,remote service is died!", __func__);
         return DHCP_E_FAILED;
     }
-    MessageParcel data, reply;
+    MessageParcel data;
+    MessageParcel reply;
     MessageOption option;
     if (!data.WriteInterfaceToken(GetDescriptor())) {
         DHCP_LOGE("Write interface token error: %{public}s", __func__);

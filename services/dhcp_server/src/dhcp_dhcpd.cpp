@@ -373,6 +373,26 @@ static void FreeDetachedResources(PDhcpServerContext ctx)
         DHCP_LOGE("Free server context failed!");
     }
 }
+
+/* 启动 server，成功后才在锁内发布 g_dhcpServer */
+static int StartServerAndPublish(void)
+{
+    PDhcpServerContext server = InitializeServer(&g_dhcpConfig);
+    if (server == nullptr) {
+        DHCP_LOGE("failed to initialize dhcp server.");
+        FreeDetachedResources(server);
+        return 1;
+    }
+    RegisterDhcpCallback(server, ServerActionCallback);
+    RegisterDeviceChangedCallback(server, deviceConnectFun);
+    if (StartDhcpServer(server) != RET_SUCCESS) {
+        FreeDetachedResources(server);
+        return 1;
+    }
+    std::lock_guard<std::mutex> lock(g_dhcpConfigMutex);
+    g_dhcpServer = server;
+    return 0;
+}
 #endif
 
 int StartDhcpServerMain(const std::string& ifName, const std::string& netMask, const std::string& ipRange,
@@ -406,23 +426,7 @@ int StartDhcpServerMain(const std::string& ifName, const std::string& netMask, c
         }
     }
 #ifdef FEATURE_STATIC_IP_RESERVATION_ENABLE
-    PDhcpServerContext server = InitializeServer(&g_dhcpConfig);
-    if (server == nullptr) {
-        DHCP_LOGE("failed to initialize dhcp server.");
-        FreeDetachedResources(server);
-        return 1;
-    }
-
-    RegisterDhcpCallback(server, ServerActionCallback);
-    RegisterDeviceChangedCallback(server, deviceConnectFun);
-    if (StartDhcpServer(server) != RET_SUCCESS) {
-        FreeDetachedResources(server);
-        return 1;
-    }
-    /* 启动成功后再发布 */
-    std::lock_guard<std::mutex> lock(g_dhcpConfigMutex);
-    g_dhcpServer = server;
-    return 0;
+    return StartServerAndPublish();
 #else
     g_dhcpServer = InitializeServer(&g_dhcpConfig);
     if (g_dhcpServer == nullptr) {

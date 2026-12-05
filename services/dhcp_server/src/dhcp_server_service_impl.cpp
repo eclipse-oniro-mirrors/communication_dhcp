@@ -247,7 +247,7 @@ ErrCode DhcpServerServiceImpl::PutStaticBinding(const std::string& ifname, const
     }
     if (ifname.empty() || macAddr.empty()) {
         DHCP_LOGE("PutStaticBinding error, ifname or macAddr is empty!");
-        return DHCP_E_FAILED;
+        return DHCP_E_INVALID_PARAM;
     }
     int ret = RequestDhcpServerStaticBinding(ifname, macAddr, ipAddr);
     if (ret != RET_SUCCESS) {
