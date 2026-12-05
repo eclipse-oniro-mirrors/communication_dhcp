@@ -234,7 +234,7 @@ ErrCode DhcpServerServiceImpl::StartDhcpServer(const std::string& ifname)
 
 #ifdef FEATURE_STATIC_IP_RESERVATION_ENABLE
 ErrCode DhcpServerServiceImpl::PutStaticBinding(const std::string& ifname, const std::string& macAddr,
-        std::string& ipAddr)
+    std::string& ipAddr)
 {
     DHCP_LOGI("PutStaticBinding ifname:%{public}s", ifname.c_str());
     if (!DhcpPermissionUtils::VerifyIsNativeProcess()) {
