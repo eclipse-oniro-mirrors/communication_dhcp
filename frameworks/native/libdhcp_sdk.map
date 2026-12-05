@@ -1,6 +1,7 @@
 1.0 {
     global:
     extern "C++" {
+        "OHOS::DHCP::DhcpServer::GetInstance(int)";
         "RegisterDhcpClientCallBack";
         "RegisterDhcpClientReportCallBack";
         "StartDhcpClient";

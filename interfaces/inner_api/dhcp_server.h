@@ -41,6 +41,30 @@ public:
     virtual ErrCode GetDhcpClientInfos(const std::string& ifname, std::vector<std::string>& dhcpClientInfo) = 0;
     virtual ErrCode UpdateLeasesTime(const std::string& leaseTime) = 0;
     virtual ErrCode StopServerSa(void) = 0;
+
+#ifdef FEATURE_P2P_ADMISSION_SUPPORT
+    /**
+     * @Description : Put a static ip binding for the given mac on the interface. The ip is
+     * assigned by dhcp server: the existing binding of the mac is reused, otherwise its
+     * current lease ip, otherwise a free address in the pool range.
+     *
+     * @param ifname - interface name the dhcp server runs on.
+     * @param macAddr - device mac address to bind.
+     * @param ipAddr - output, the assigned binding ip address.
+     * @return : success - DHCP_E_SUCCESS, failed - others.
+     */
+    virtual ErrCode PutStaticBinding(const std::string& ifname, const std::string& macAddr,
+        std::string& ipAddr) = 0;
+    /**
+     * @Description : Remove the static binding of the given mac on the interface, the bound
+     * ip and its lease are released for reuse. Only static bindings are removed.
+     *
+     * @param ifname - interface name the dhcp server runs on.
+     * @param macAddr - device mac address to unbind.
+     * @return : success - DHCP_E_SUCCESS, failed - others.
+     */
+    virtual ErrCode RemoveStaticBinding(const std::string& ifname, const std::string& macAddr) = 0;
+#endif
 };
 }  // namespace DHCP
 }  // namespace OHOS

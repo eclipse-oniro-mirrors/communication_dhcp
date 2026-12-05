@@ -57,6 +57,10 @@ public:
     ErrCode UpdateLeasesTime(const std::string& leaseTime) override;
     bool IsRemoteDied() override;
     ErrCode StopServerSa(void) override;
+#ifdef FEATURE_P2P_ADMISSION_SUPPORT
+    ErrCode PutStaticBinding(const std::string& ifname, const std::string& macAddr, std::string& ipAddr) override;
+    ErrCode RemoveStaticBinding(const std::string& ifname, const std::string& macAddr) override;
+#endif
 
 #ifdef OHOS_ARCH_LITE
     void OnRemoteDied(void);

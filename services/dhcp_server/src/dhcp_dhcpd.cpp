@@ -18,6 +18,7 @@
 #include <stdint.h>
 #include <cstdio>
 #include <cstdlib>
+#include <cstring>
 #include <mutex>
 #include "dhcp_dhcpd.h"
 #include "securec.h"
@@ -417,3 +418,53 @@ int RegisterDeviceConnectCallBack(DeviceConnectFun fun)
     deviceConnectFun = fun;
     return 0;
 }
+
+#ifdef FEATURE_P2P_ADMISSION_SUPPORT
+int RequestDhcpServerStaticBinding(const std::string& ifName, const std::string& macAddr, std::string& ipAddr)
+{
+    std::lock_guard<std::mutex> lock(g_dhcpConfigMutex);
+    if (g_dhcpServer == nullptr) {
+        DHCP_LOGE("dhcp server is not running.");
+        return RET_FAILED;
+    }
+    if (strcmp(g_dhcpConfig.ifname, ifName.c_str()) != 0) {
+        DHCP_LOGE("ifname is not matched.");
+        return RET_FAILED;
+    }
+    uint8_t mac[DHCP_HWADDR_LENGTH] = {0};
+    if (ParseMacAddress(macAddr.c_str(), mac) != DHCP_TRUE) {
+        DHCP_LOGE("mac address is invalid.");
+        return RET_FAILED;
+    }
+    uint32_t ip = 0;
+    if (RequestServerStaticBinding(g_dhcpServer, mac, &ip) != RET_SUCCESS) {
+        return RET_FAILED;
+    }
+    const char *ipStr = ParseStrIp(ip);
+    if (ipStr == nullptr) {
+        DHCP_LOGE("parse assigned ip failed.");
+        return RET_FAILED;
+    }
+    ipAddr = ipStr;
+    return RET_SUCCESS;
+}
+
+int RemoveDhcpServerStaticBinding(const std::string& ifName, const std::string& macAddr)
+{
+    std::lock_guard<std::mutex> lock(g_dhcpConfigMutex);
+    if (g_dhcpServer == nullptr) {
+        DHCP_LOGE("dhcp server is not running.");
+        return RET_FAILED;
+    }
+    if (strcmp(g_dhcpConfig.ifname, ifName.c_str()) != 0) {
+        DHCP_LOGE("ifname is not matched.");
+        return RET_FAILED;
+    }
+    uint8_t mac[DHCP_HWADDR_LENGTH] = {0};
+    if (ParseMacAddress(macAddr.c_str(), mac) != DHCP_TRUE) {
+        DHCP_LOGE("mac address is invalid.");
+        return RET_FAILED;
+    }
+    return RemoveServerStaticBinding(g_dhcpServer, mac);
+}
+#endif

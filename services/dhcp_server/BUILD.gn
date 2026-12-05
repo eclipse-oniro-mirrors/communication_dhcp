@@ -137,6 +137,10 @@ if (defined(ohos_lite)) {
       "samgr:samgr_proxy",
     ]
 
+    if (dhcp_feature_p2p_admission) {
+      defines = [ "FEATURE_P2P_ADMISSION_SUPPORT" ]
+    }
+
     cflags_cc = memory_optimization_cflags_cc
     cflags_cc += [
       "-std=c++17",
@@ -177,6 +181,10 @@ if (defined(ohos_lite)) {
       "safwk:system_ability_fwk",
       "samgr:samgr_proxy",
     ]
+
+    if (dhcp_feature_p2p_admission) {
+      defines = [ "FEATURE_P2P_ADMISSION_SUPPORT" ]
+    }
 
     cflags_cc = memory_optimization_cflags_cc
     cflags_cc += [

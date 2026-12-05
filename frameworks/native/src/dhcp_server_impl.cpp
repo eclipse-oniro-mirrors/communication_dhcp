@@ -179,6 +179,22 @@ ErrCode DhcpServerImpl::GetDhcpClientInfos(const std::string& ifname, std::vecto
     return client_->GetDhcpClientInfos(ifname, dhcpClientInfo);
 }
 
+#ifdef FEATURE_P2P_ADMISSION_SUPPORT
+ErrCode DhcpServerImpl::PutStaticBinding(const std::string& ifname, const std::string& macAddr, std::string& ipAddr)
+{
+    std::lock_guard<std::mutex> lock(mutex_);
+    RETURN_IF_FAIL(GetDhcpServerProxy());
+    return client_->PutStaticBinding(ifname, macAddr, ipAddr);
+}
+
+ErrCode DhcpServerImpl::RemoveStaticBinding(const std::string& ifname, const std::string& macAddr)
+{
+    std::lock_guard<std::mutex> lock(mutex_);
+    RETURN_IF_FAIL(GetDhcpServerProxy());
+    return client_->RemoveStaticBinding(ifname, macAddr);
+}
+#endif
+
 ErrCode DhcpServerImpl::UpdateLeasesTime(const std::string& leaseTime)
 {
     std::lock_guard<std::mutex> lock(mutex_);

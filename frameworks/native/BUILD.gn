@@ -143,6 +143,9 @@ if (defined(ohos_lite)) {
       ":dhcp_sdk_header",
     ]
     defines = []
+    if (dhcp_feature_p2p_admission) {
+      defines += [ "FEATURE_P2P_ADMISSION_SUPPORT" ]
+    }
     deps = [ "$DHCP_ROOT_DIR/services/utils:dhcp_utils" ]
     external_deps = [
       "c_utils:utils",
@@ -178,6 +181,9 @@ if (defined(ohos_lite)) {
       "samgr:samgr_proxy",
     ]
     defines = []
+    if (dhcp_feature_p2p_admission) {
+      defines += [ "FEATURE_P2P_ADMISSION_SUPPORT" ]
+    }
     cflags_cc = memory_optimization_cflags_cc
     cflags_cc += [
       "-std=c++17",

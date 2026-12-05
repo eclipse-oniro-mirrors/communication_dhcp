@@ -259,6 +259,93 @@ ErrCode DhcpServerProxy::SetDhcpName(const std::string& ifname, const std::strin
     DHCP_LOGI("DhcpServerProxy SetDhcpName ok, exception:%{public}d", exception);
     return DHCP_E_SUCCESS;
 }
+
+#ifdef FEATURE_P2P_ADMISSION_SUPPORT
+ErrCode DhcpServerProxy::PutStaticBinding(const std::string& ifname, const std::string& macAddr, std::string& ipAddr)
+{
+    DHCP_LOGI("DhcpServerProxy enter PutStaticBinding mRemoteDied:%{public}d", mRemoteDied);
+    if (mRemoteDied) {
+        DHCP_LOGE("failed to `%{public}s`,remote service is died!", __func__);
+        return DHCP_E_FAILED;
+    }
+    MessageParcel data, reply;
+    MessageOption option;
+    if (!data.WriteInterfaceToken(GetDescriptor())) {
+        DHCP_LOGE("Write interface token error: %{public}s", __func__);
+        return DHCP_E_FAILED;
+    }
+    data.WriteInt32(0);
+    data.WriteString(macAddr);
+    data.WriteString(ifname);
+    DHCP_LOGI("%{public}s, LINE :%{public}d ifname:%{public}s macAddr:%{private}s", __func__,
+        __LINE__, ifname.c_str(), macAddr.c_str());
+    int error = Remote()->SendRequest(
+        static_cast<uint32_t>(DhcpServerInterfaceCode::DHCP_SERVER_SVR_CMD_PUT_STATIC_BINDING), data, reply, option);
+    if (error != ERR_NONE) {
+        DHCP_LOGE("PutStaticBinding(%{public}d) failed, code is %{public}d",
+            static_cast<int32_t>(DhcpServerInterfaceCode::DHCP_SERVER_SVR_CMD_PUT_STATIC_BINDING), error);
+        return DHCP_E_FAILED;
+    }
+    int exception = reply.ReadInt32();
+    if (exception) {
+        DHCP_LOGE("exception failed, exception:%{public}d", exception);
+        return DHCP_E_FAILED;
+    }
+    int ret = reply.ReadInt32();
+    if (ret != DHCP_E_SUCCESS) {
+        DHCP_LOGE("PutStaticBinding failed, ret:%{public}d", ret);
+        return static_cast<ErrCode>(ret);
+    }
+    std::string assignedIp = reply.ReadString();
+    if (assignedIp.empty()) {
+        DHCP_LOGE("PutStaticBinding failed, assigned ip is empty.");
+        return DHCP_E_FAILED;
+    }
+    ipAddr = assignedIp;
+    DHCP_LOGI("DhcpServerProxy PutStaticBinding ok.");
+    return DHCP_E_SUCCESS;
+}
+
+ErrCode DhcpServerProxy::RemoveStaticBinding(const std::string& ifname, const std::string& macAddr)
+{
+    DHCP_LOGI("DhcpServerProxy enter RemoveStaticBinding mRemoteDied:%{public}d", mRemoteDied);
+    if (mRemoteDied) {
+        DHCP_LOGE("failed to `%{public}s`,remote service is died!", __func__);
+        return DHCP_E_FAILED;
+    }
+    MessageParcel data, reply;
+    MessageOption option;
+    if (!data.WriteInterfaceToken(GetDescriptor())) {
+        DHCP_LOGE("Write interface token error: %{public}s", __func__);
+        return DHCP_E_FAILED;
+    }
+    data.WriteInt32(0);
+    data.WriteString(macAddr);
+    data.WriteString(ifname);
+    DHCP_LOGI("%{public}s, LINE :%{public}d ifname:%{public}s macAddr:%{private}s", __func__,
+        __LINE__, ifname.c_str(), macAddr.c_str());
+    int error = Remote()->SendRequest(
+        static_cast<uint32_t>(DhcpServerInterfaceCode::DHCP_SERVER_SVR_CMD_REMOVE_STATIC_BINDING), data, reply, option);
+    if (error != ERR_NONE) {
+        DHCP_LOGE("RemoveStaticBinding(%{public}d) failed, code is %{public}d",
+            static_cast<int32_t>(DhcpServerInterfaceCode::DHCP_SERVER_SVR_CMD_REMOVE_STATIC_BINDING), error);
+        return DHCP_E_FAILED;
+    }
+    int exception = reply.ReadInt32();
+    if (exception) {
+        DHCP_LOGE("exception failed, exception:%{public}d", exception);
+        return DHCP_E_FAILED;
+    }
+    int ret = reply.ReadInt32();
+    if (ret != DHCP_E_SUCCESS) {
+        DHCP_LOGE("RemoveStaticBinding failed, ret:%{public}d", ret);
+        return static_cast<ErrCode>(ret);
+    }
+    DHCP_LOGI("DhcpServerProxy RemoveStaticBinding ok.");
+    return DHCP_E_SUCCESS;
+}
+#endif
+
 ErrCode DhcpServerProxy::PutDhcpRange(const std::string& tagName, const DhcpRange& range)
 {
     DHCP_LOGI("DhcpServerProxy enter PutDhcpRange mRemoteDied:%{public}d", mRemoteDied);

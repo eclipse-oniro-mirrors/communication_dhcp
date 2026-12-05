@@ -52,6 +52,10 @@ int GetUserClassOption(PDhcpMsgInfo received, AddressBinding *bindin);
 int GetRapidCommitOption(PDhcpMsgInfo received, AddressBinding *bindin);
 int GetOnlyIpv6Option(PDhcpMsgInfo received, AddressBinding *bindin);
 int GetPortalUrlOption(PDhcpMsgInfo received, AddressBinding *bindin);
+#ifdef FEATURE_P2P_ADMISSION_SUPPORT
+int RequestServerStaticBinding(PDhcpServerContext ctx, uint8_t macAddr[DHCP_HWADDR_LENGTH], uint32_t *ipAddress);
+int RemoveServerStaticBinding(PDhcpServerContext ctx, uint8_t macAddr[DHCP_HWADDR_LENGTH]);
+#endif
 #ifdef __cplusplus
 }
 #endif
