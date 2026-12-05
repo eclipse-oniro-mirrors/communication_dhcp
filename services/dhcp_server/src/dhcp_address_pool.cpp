@@ -147,7 +147,7 @@ int CheckRangeAvailability(
         DHCP_LOGD("distribution IP address");
         AddressBinding lease = {0};
         lease.pendingTime = Tmspsec();
-        lease.bindingMode = BIND_MODE_DYNAMIC;
+        lease.bindingMode = BIND_PENDING;
         lease.ipAddress = distIp;
         lease.bindingTime = lease.pendingTime;
         lease.leaseTime = pool->leaseTime;

@@ -27,5 +27,4 @@ int RegisterDeviceConnectCallBack(DeviceConnectFun fun);
 int RequestDhcpServerStaticBinding(const std::string& ifName, const std::string& macAddr, std::string& ipAddr);
 int RemoveDhcpServerStaticBinding(const std::string& ifName, const std::string& macAddr);
 #endif
-
 #endif
