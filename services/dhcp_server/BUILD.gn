@@ -104,6 +104,9 @@ if (defined(ohos_lite)) {
     "src/dhcp_server_death_recipient.cpp",
     "src/dhcp_server_service_impl.cpp",
   ]
+  if (dhcp_feature_p2p_admission) {
+    local_base_sources += [ "src/dhcp_s_server_static_binding.cpp" ]
+  }
   config("dhcp_manager_service_header") {
     visibility = [ ":*" ]
     include_dirs = local_base_include_dirs

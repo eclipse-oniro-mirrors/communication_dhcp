@@ -28,6 +28,9 @@ extern "C" {
 #endif
 
 typedef struct ServerContext ServerContext;
+#ifdef FEATURE_P2P_ADMISSION_SUPPORT
+typedef struct DhcpAddressPool DhcpAddressPool;
+#endif
 typedef struct {
     char ifname[IFACE_NAME_SIZE];
     ServerContext *instance;
@@ -53,6 +56,7 @@ int GetRapidCommitOption(PDhcpMsgInfo received, AddressBinding *bindin);
 int GetOnlyIpv6Option(PDhcpMsgInfo received, AddressBinding *bindin);
 int GetPortalUrlOption(PDhcpMsgInfo received, AddressBinding *bindin);
 #ifdef FEATURE_P2P_ADMISSION_SUPPORT
+DhcpAddressPool *GetServerAddressPool(PDhcpServerContext ctx);
 int RequestServerStaticBinding(PDhcpServerContext ctx, uint8_t macAddr[DHCP_HWADDR_LENGTH], uint32_t *ipAddress);
 int RemoveServerStaticBinding(PDhcpServerContext ctx, uint8_t macAddr[DHCP_HWADDR_LENGTH]);
 #endif

@@ -58,6 +58,10 @@ ohos_unittest("dhcp_server_unittest") {
     "system_func_mock.cpp",
   ]
 
+  if (dhcp_feature_p2p_admission) {
+    sources += [ "$DHCP_ROOT_DIR/services/dhcp_server/src/dhcp_s_server_static_binding.cpp" ]
+  }
+
   include_dirs = [
     "$DHCP_ROOT_DIR/frameworks/native/include",
     "$DHCP_ROOT_DIR/frameworks/native/interfaces",

@@ -2078,37 +2078,9 @@ int FreeServerContext(PDhcpServerContext *ctx)
 }
 
 #ifdef FEATURE_P2P_ADMISSION_SUPPORT
-int RequestServerStaticBinding(PDhcpServerContext ctx, uint8_t macAddr[DHCP_HWADDR_LENGTH], uint32_t *ipAddress)
+DhcpAddressPool *GetServerAddressPool(PDhcpServerContext ctx)
 {
-    if (ctx == nullptr || ctx->instance == nullptr || ipAddress == nullptr) {
-        DHCP_LOGE("dhcp server static binding parameter is null.");
-        return RET_FAILED;
-    }
     ServerContext *srvIns = GetServerInstance(ctx);
-    if (!srvIns) {
-        DHCP_LOGE("dhcp server instance pointer is null.");
-        return RET_FAILED;
-    }
-    uint32_t assignedIp = RequestStaticAddress(&srvIns->addressPool, macAddr);
-    if (!assignedIp) {
-        DHCP_LOGE("request static binding no free address.");
-        return RET_FAILED;
-    }
-    *ipAddress = assignedIp;
-    return RET_SUCCESS;
-}
-
-int RemoveServerStaticBinding(PDhcpServerContext ctx, uint8_t macAddr[DHCP_HWADDR_LENGTH])
-{
-    if (ctx == nullptr || ctx->instance == nullptr) {
-        DHCP_LOGE("dhcp server static binding parameter is null.");
-        return RET_FAILED;
-    }
-    ServerContext *srvIns = GetServerInstance(ctx);
-    if (!srvIns) {
-        DHCP_LOGE("dhcp server instance pointer is null.");
-        return RET_FAILED;
-    }
-    return RemoveStaticBinding(&srvIns->addressPool, macAddr);
+    return srvIns ? &srvIns->addressPool : nullptr;
 }
 #endif
