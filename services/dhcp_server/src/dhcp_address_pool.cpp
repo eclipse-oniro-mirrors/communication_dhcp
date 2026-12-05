@@ -605,6 +605,7 @@ int DeleteMacInLease(DhcpAddressPool *pool, AddressBinding *lease)
 #ifdef FEATURE_P2P_ADMISSION_SUPPORT
 namespace {
 constexpr uint32_t MAX_STATIC_BINDING_NUM = 32;
+uint32_t g_staticBindingStart = 0;
 
 bool IsStaticBindingFull(DhcpAddressPool *pool, uint8_t macAddr[DHCP_HWADDR_LENGTH])
 {
@@ -746,15 +747,23 @@ uint32_t RequestStaticAddress(DhcpAddressPool *pool, uint8_t macAddr[DHCP_HWADDR
     }
     uint32_t networkIp = NetworkAddress(beginIp, pool->netmask);
     uint32_t broadcastIp = BroadCastAddress(beginIp, pool->netmask);
-    for (uint32_t ipAddress = beginIp; ; ++ipAddress) {
+    uint64_t startIp = g_staticBindingStart;
+    if (startIp < beginIp || startIp > endIp) {
+        startIp = beginIp;
+    }
+    uint64_t total = static_cast<uint64_t>(endIp) - beginIp + 1;
+    for (uint64_t offset = 0; offset < total; ++offset) {
+        uint64_t candidate = startIp + offset;
+        if (candidate > endIp) {
+            candidate = static_cast<uint64_t>(beginIp) + (candidate - endIp - 1);
+        }
+        uint32_t ipAddress = static_cast<uint32_t>(candidate);
         bool usable = ipAddress != 0 && ipAddress != networkIp && ipAddress != broadcastIp &&
             ipAddress != pool->serverId && ipAddress != pool->gateway;
         if (usable && AddStaticBindingInternal(pool, macAddr, ipAddress, false) == RET_SUCCESS) {
+            g_staticBindingStart = (ipAddress == endIp) ? beginIp : ipAddress + 1;
             DHCP_LOGI("request static address allocated from pool range.");
             return ipAddress;
-        }
-        if (ipAddress == endIp) {
-            break;
         }
     }
     DHCP_LOGI("request static address no free address.");
