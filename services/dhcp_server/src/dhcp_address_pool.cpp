@@ -604,8 +604,10 @@ int DeleteMacInLease(DhcpAddressPool *pool, AddressBinding *lease)
 
 #ifdef FEATURE_STATIC_IP_RESERVATION_ENABLE
 namespace {
+/* 调用方需持 g_dhcpConfigMutex：上限检查与分配须在同一临界区，否则会 TOCTOU；内部锁均顺序获取 */
 constexpr uint32_t MAX_STATIC_BINDING_NUM = 32;
-uint32_t g_staticBindingStart = 0;
+/* 分配扫描起点提示，弱序读写即可 */
+std::atomic<uint32_t> g_staticBindingStart{0};
 
 bool IsStaticBindingFull(DhcpAddressPool *pool, uint8_t macAddr[DHCP_HWADDR_LENGTH])
 {
@@ -739,17 +741,16 @@ int AddStaticBinding(DhcpAddressPool *pool, uint8_t macAddr[DHCP_HWADDR_LENGTH],
     return AddStaticBindingInternal(pool, macAddr, ipAddress, true);
 }
 
-static uint32_t AllocateStaticAddress(DhcpAddressPool *pool, uint8_t macAddr[DHCP_HWADDR_LENGTH])
+/*
+ * 纯内存挑选：调用方已持 g_dhcpConfigMutex，snapshot 是锁内拷出的租约快照。
+ * 判定条件与 InsertStaticBinding 保持一致，尤其是「同一 MAC 的旧租约允许复用」。
+ */
+static uint32_t PickStaticCandidate(DhcpAddressPool *pool, uint8_t macAddr[DHCP_HWADDR_LENGTH],
+    std::map<uint32_t, AddressBinding> &snapshot, uint32_t beginIp, uint32_t endIp)
 {
-    uint32_t beginIp = pool->addressRange.beginAddress;
-    uint32_t endIp = pool->addressRange.endAddress;
-    if (beginIp == 0 || endIp < beginIp) {
-        DHCP_LOGE("request static address invalid pool range.");
-        return 0;
-    }
     uint32_t networkIp = NetworkAddress(beginIp, pool->netmask);
     uint32_t broadcastIp = BroadCastAddress(beginIp, pool->netmask);
-    uint64_t startIp = g_staticBindingStart;
+    uint64_t startIp = g_staticBindingStart.load(std::memory_order_relaxed);
     if (startIp < beginIp || startIp > endIp) {
         startIp = beginIp;
     }
@@ -760,13 +761,48 @@ static uint32_t AllocateStaticAddress(DhcpAddressPool *pool, uint8_t macAddr[DHC
             candidate = static_cast<uint64_t>(beginIp) + (candidate - endIp - 1);
         }
         uint32_t ipAddress = static_cast<uint32_t>(candidate);
-        bool usable = ipAddress != 0 && ipAddress != networkIp && ipAddress != broadcastIp &&
-            ipAddress != pool->serverId && ipAddress != pool->gateway;
-        if (usable && AddStaticBindingInternal(pool, macAddr, ipAddress, false) == RET_SUCCESS) {
-            g_staticBindingStart = (ipAddress == endIp) ? beginIp : ipAddress + 1;
-            DHCP_LOGI("request static address allocated from pool range.");
-            return ipAddress;
+        if (ipAddress == 0 || ipAddress == networkIp || ipAddress == broadcastIp ||
+            ipAddress == pool->serverId || ipAddress == pool->gateway) {
+            continue;
         }
+        auto iter = snapshot.find(ipAddress);
+        /* 被其它设备占用才跳过，自己的旧租约可复用 */
+        if (iter != snapshot.end() && AddrEquels(iter->second.chaddr, macAddr, MAC_ADDR_LENGTH) == 0) {
+            continue;
+        }
+        return ipAddress;
+    }
+    return 0;
+}
+
+static uint32_t AllocateStaticAddress(DhcpAddressPool *pool, uint8_t macAddr[DHCP_HWADDR_LENGTH])
+{
+    uint32_t beginIp = pool->addressRange.beginAddress;
+    uint32_t endIp = pool->addressRange.endAddress;
+    if (beginIp == 0 || endIp < beginIp) {
+        DHCP_LOGE("request static address invalid pool range.");
+        return 0;
+    }
+    constexpr int MAX_ALLOCATE_RETRY = 3;
+    for (int attempt = 0; attempt < MAX_ALLOCATE_RETRY; ++attempt) {
+        std::map<uint32_t, AddressBinding> snapshot;
+        {
+            /* 整个扫描只在这里取一次租约锁 */
+            std::lock_guard<std::mutex> leaseLock(g_leaseTableMutex);
+            snapshot = pool->leaseTable;
+        }
+        uint32_t picked = PickStaticCandidate(pool, macAddr, snapshot, beginIp, endIp);
+        if (picked == 0) {
+            break;
+        }
+        if (AddStaticBindingInternal(pool, macAddr, picked, false) == RET_SUCCESS) {
+            g_staticBindingStart.store((picked == endIp) ? beginIp : picked + 1,
+                std::memory_order_relaxed);
+            DHCP_LOGI("request static address allocated from pool range.");
+            return picked;
+        }
+        /* 快照后被并发占用，换快照重试 */
+        DHCP_LOGW("static address %{public}u taken after snapshot, retry", picked);
     }
     DHCP_LOGI("request static address no free address.");
     return 0;
@@ -788,7 +824,9 @@ uint32_t RequestStaticAddress(DhcpAddressPool *pool, uint8_t macAddr[DHCP_HWADDR
     }
 
     AddressBinding binding = {0};
-    if (GetStaticBindingSnapshot(macAddr, binding) && binding.ipAddress) {
+    /* 哈希可能碰撞，复用前核对地址 */
+    if (GetStaticBindingSnapshot(macAddr, binding) && binding.ipAddress &&
+        AddrEquels(binding.chaddr, macAddr, MAC_ADDR_LENGTH) != 0) {
         uint32_t reuseIp = binding.ipAddress;
         if (AddStaticBindingInternal(pool, macAddr, reuseIp, false) == RET_SUCCESS) {
             DHCP_LOGI("request static address reused from binding record.");
@@ -830,7 +868,8 @@ int RemoveStaticBinding(DhcpAddressPool *pool, uint8_t macAddr[DHCP_HWADDR_LENGT
     {
         std::lock_guard<std::mutex> bindingLock(g_bindingMapMutex);
         auto iter = g_bindingRecoders.find(macAddrHash(macAddr));
-        if (iter != g_bindingRecoders.end() && iter->second.bindingMode == BIND_MODE_STATIC) {
+        if (iter != g_bindingRecoders.end() && iter->second.bindingMode == BIND_MODE_STATIC &&
+            AddrEquels(iter->second.chaddr, macAddr, MAC_ADDR_LENGTH) != 0) {
             g_bindingRecoders.erase(iter);
             removed = true;
         }

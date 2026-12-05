@@ -343,14 +343,27 @@ static void FreeLocalConfig(void)
     FreeOptionList(&g_dhcpConfig.options);
 }
 
-void FreeSeverResources(void)
+#ifdef FEATURE_STATIC_IP_RESERVATION_ENABLE
+/* 锁内摘下 g_dhcpServer，摘到者独占所有权，避免锁外释放造成 UAF/重复释放 */
+static PDhcpServerContext DetachServerContext(void)
+{
+    std::lock_guard<std::mutex> lock(g_dhcpConfigMutex);
+    PDhcpServerContext ctx = g_dhcpServer;
+    g_dhcpServer = nullptr;
+    return ctx;
+}
+#endif
+
+void FreeSeverResources(PDhcpServerContext ctx)
 {
     DHCP_LOGI("FreeSeverResources enter");
     FreeArguments();
     FreeLocalConfig();
-    if (FreeServerContext(&g_dhcpServer) != RET_SUCCESS) {
-        DHCP_LOGE("Free server context failed!");
+    if (ctx == nullptr) {
         return;
+    }
+    if (FreeServerContext(&ctx) != RET_SUCCESS) {
+        DHCP_LOGE("Free server context failed!");
     }
 }
 
@@ -384,31 +397,52 @@ int StartDhcpServerMain(const std::string& ifName, const std::string& netMask, c
             return 1;
         }
     }
-    g_dhcpServer = InitializeServer(&g_dhcpConfig);
-    if (g_dhcpServer == nullptr) {
+    PDhcpServerContext server = InitializeServer(&g_dhcpConfig);
+#ifndef FEATURE_STATIC_IP_RESERVATION_ENABLE
+    g_dhcpServer = server;
+#endif
+    if (server == nullptr) {
         DHCP_LOGE("failed to initialize dhcp server.");
-        FreeSeverResources();
+        FreeSeverResources(server);
         return 1;
     }
 
-    RegisterDhcpCallback(g_dhcpServer, ServerActionCallback);
-    RegisterDeviceChangedCallback(g_dhcpServer, deviceConnectFun);
-    if (StartDhcpServer(g_dhcpServer) != RET_SUCCESS) {
-        FreeSeverResources();
+    RegisterDhcpCallback(server, ServerActionCallback);
+    RegisterDeviceChangedCallback(server, deviceConnectFun);
+    if (StartDhcpServer(server) != RET_SUCCESS) {
+        FreeSeverResources(server);
         return 1;
     }
+#ifdef FEATURE_STATIC_IP_RESERVATION_ENABLE
+    /* 启动成功后再发布 */
+    std::lock_guard<std::mutex> lock(g_dhcpConfigMutex);
+    g_dhcpServer = server;
+#endif
     return 0;
 }
 
 int StopDhcpServerMain()
 {
     DHCP_LOGI("StopDhcpServerMain.");
+#ifdef FEATURE_STATIC_IP_RESERVATION_ENABLE
+    /* 先摘指针，并发的 Stop 只有一个能拿到 ctx */
+    PDhcpServerContext ctx = DetachServerContext();
+    if (ctx == nullptr) {
+        return 0;
+    }
+    if (StopDhcpServer(ctx) != RET_SUCCESS) {
+        DHCP_LOGE("stop dhcp server failed.");
+    }
+    FreeSeverResources(ctx);
+    return 0;
+#else
     if (StopDhcpServer(g_dhcpServer) != RET_SUCCESS) {
-        FreeSeverResources();
+        FreeSeverResources(g_dhcpServer);
         return 1;
     }
-    FreeSeverResources();
+    FreeSeverResources(g_dhcpServer);
     return 0;
+#endif
 }
 
 int RegisterDeviceConnectCallBack(DeviceConnectFun fun)
