@@ -18,7 +18,6 @@
 #include <stdint.h>
 #include <cstdio>
 #include <cstdlib>
-#include <cstring>
 #include <mutex>
 #include "dhcp_dhcpd.h"
 #include "securec.h"
@@ -427,7 +426,7 @@ int RequestDhcpServerStaticBinding(const std::string& ifName, const std::string&
         DHCP_LOGE("dhcp server is not running.");
         return RET_FAILED;
     }
-    if (strcmp(g_dhcpConfig.ifname, ifName.c_str()) != 0) {
+    if (ifName != g_dhcpConfig.ifname) {
         DHCP_LOGE("ifname is not matched.");
         return RET_FAILED;
     }
@@ -456,7 +455,7 @@ int RemoveDhcpServerStaticBinding(const std::string& ifName, const std::string& 
         DHCP_LOGE("dhcp server is not running.");
         return RET_FAILED;
     }
-    if (strcmp(g_dhcpConfig.ifname, ifName.c_str()) != 0) {
+    if (ifName != g_dhcpConfig.ifname) {
         DHCP_LOGE("ifname is not matched.");
         return RET_FAILED;
     }
