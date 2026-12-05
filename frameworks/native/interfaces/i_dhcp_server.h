@@ -52,7 +52,7 @@ public:
     virtual ErrCode UpdateLeasesTime(const std::string& leaseTime) = 0;
     virtual ErrCode StopServerSa(void) = 0;
     virtual bool IsRemoteDied() = 0;
-#ifdef FEATURE_P2P_ADMISSION_SUPPORT
+#ifdef FEATURE_STATIC_IP_RESERVATION_ENABLE
     virtual ErrCode PutStaticBinding(const std::string& ifname, const std::string& macAddr, std::string& ipAddr) = 0;
     virtual ErrCode RemoveStaticBinding(const std::string& ifname, const std::string& macAddr) = 0;
 #endif

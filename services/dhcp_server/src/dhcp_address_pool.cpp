@@ -30,7 +30,7 @@ DEFINE_DHCPLOG_DHCP_LABEL("DhcpServerAddressPool");
 
 #define DHCP_POOL_INIT_SIZE 10
 #define DHCP_RELEASE_REMOVE_MODE 0
-#ifdef FEATURE_P2P_ADMISSION_SUPPORT
+#ifdef FEATURE_STATIC_IP_RESERVATION_ENABLE
 #define DHCP_STATIC_LEASE_TIME 0x7FFFFFFF
 #endif
 
@@ -504,7 +504,7 @@ int LoadBindingRecoders(DhcpAddressPool *pool)
         if (ParseAddressBinding(&bind, line) != 0) {
             continue;
         }
-#ifdef FEATURE_P2P_ADMISSION_SUPPORT
+#ifdef FEATURE_STATIC_IP_RESERVATION_ENABLE
         /* Static bindings are session scoped and are never persisted. */
         if (bind.bindingMode == BIND_MODE_STATIC) {
             continue;
@@ -554,7 +554,7 @@ int SaveBindingRecoders(const DhcpAddressPool *pool, int force)
         std::lock_guard<std::mutex> leaseLock(g_leaseTableMutex);
         for (auto index: pool->leaseTable) {
             AddressBinding *binding = &index.second;
-#ifdef FEATURE_P2P_ADMISSION_SUPPORT
+#ifdef FEATURE_STATIC_IP_RESERVATION_ENABLE
             /* Static bindings are session scoped and are never persisted. */
             if (binding->bindingMode == BIND_MODE_STATIC) {
                 continue;
@@ -602,7 +602,7 @@ int DeleteMacInLease(DhcpAddressPool *pool, AddressBinding *lease)
     return RET_SUCCESS;
 }
 
-#ifdef FEATURE_P2P_ADMISSION_SUPPORT
+#ifdef FEATURE_STATIC_IP_RESERVATION_ENABLE
 namespace {
 constexpr uint32_t MAX_STATIC_BINDING_NUM = 32;
 uint32_t g_staticBindingStart = 0;

@@ -104,7 +104,7 @@ if (defined(ohos_lite)) {
     "src/dhcp_server_death_recipient.cpp",
     "src/dhcp_server_service_impl.cpp",
   ]
-  if (dhcp_feature_p2p_admission) {
+  if (dhcp_feature_static_ip_reservation_enable) {
     local_base_sources += [ "src/dhcp_s_server_static_binding.cpp" ]
   }
   config("dhcp_manager_service_header") {
@@ -140,8 +140,8 @@ if (defined(ohos_lite)) {
       "samgr:samgr_proxy",
     ]
 
-    if (dhcp_feature_p2p_admission) {
-      defines = [ "FEATURE_P2P_ADMISSION_SUPPORT" ]
+    if (dhcp_feature_static_ip_reservation_enable) {
+      defines = [ "FEATURE_STATIC_IP_RESERVATION_ENABLE" ]
     }
 
     cflags_cc = memory_optimization_cflags_cc
@@ -185,8 +185,8 @@ if (defined(ohos_lite)) {
       "samgr:samgr_proxy",
     ]
 
-    if (dhcp_feature_p2p_admission) {
-      defines = [ "FEATURE_P2P_ADMISSION_SUPPORT" ]
+    if (dhcp_feature_static_ip_reservation_enable) {
+      defines = [ "FEATURE_STATIC_IP_RESERVATION_ENABLE" ]
     }
 
     cflags_cc = memory_optimization_cflags_cc

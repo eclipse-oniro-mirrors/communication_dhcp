@@ -19,7 +19,7 @@
 
 DEFINE_DHCPLOG_DHCP_LABEL("DhcpServerStaticBinding");
 
-#ifdef FEATURE_P2P_ADMISSION_SUPPORT
+#ifdef FEATURE_STATIC_IP_RESERVATION_ENABLE
 int RequestServerStaticBinding(PDhcpServerContext ctx, uint8_t macAddr[DHCP_HWADDR_LENGTH], uint32_t *ipAddress)
 {
     if (ctx == nullptr || ctx->instance == nullptr || ipAddress == nullptr) {

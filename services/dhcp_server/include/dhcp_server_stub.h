@@ -54,14 +54,14 @@ public:
     int OnPutDhcpRange(uint32_t code, MessageParcel &data, MessageParcel &reply, MessageOption &option);
     int OnStopServerSa(uint32_t code, MessageParcel &data, MessageParcel &reply, MessageOption &option);
 
-#ifdef FEATURE_P2P_ADMISSION_SUPPORT
+#ifdef FEATURE_STATIC_IP_RESERVATION_ENABLE
     int OnPutStaticBinding(uint32_t code, MessageParcel &data, MessageParcel &reply, MessageOption &option);
     int OnRemoveStaticBinding(uint32_t code, MessageParcel &data, MessageParcel &reply, MessageOption &option);
 #endif
 private:
     void InitHandleMap(void);
-#ifdef FEATURE_P2P_ADMISSION_SUPPORT
-    void HandleP2pAdmissionMap(void);
+#ifdef FEATURE_STATIC_IP_RESERVATION_ENABLE
+    void HandleStaticBindingMap(void);
 #endif
 
 private:

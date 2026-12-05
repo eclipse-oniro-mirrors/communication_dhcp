@@ -28,7 +28,7 @@
 #include "dhcp_errcode.h"
 #include "dhcp_logger.h"
 #include "dhcp_dhcpd.h"
-#ifdef FEATURE_P2P_ADMISSION_SUPPORT
+#ifdef FEATURE_STATIC_IP_RESERVATION_ENABLE
 #include "dhcp_s_define.h"
 #endif
 #include "securec.h"
@@ -232,7 +232,7 @@ ErrCode DhcpServerServiceImpl::StartDhcpServer(const std::string& ifname)
     return ErrCode(ret);
 }
 
-#ifdef FEATURE_P2P_ADMISSION_SUPPORT
+#ifdef FEATURE_STATIC_IP_RESERVATION_ENABLE
 ErrCode DhcpServerServiceImpl::PutStaticBinding(const std::string& ifname, const std::string& macAddr,
         std::string& ipAddr)
 {

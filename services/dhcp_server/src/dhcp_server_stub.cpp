@@ -76,13 +76,13 @@ void DhcpServerStub::InitHandleMap()
         [this](uint32_t code, MessageParcel &data, MessageParcel &reply, MessageOption &option) {
             return OnStopServerSa(code, data, reply, option);
         };
-#ifdef FEATURE_P2P_ADMISSION_SUPPORT
-    HandleP2pAdmissionMap();
+#ifdef FEATURE_STATIC_IP_RESERVATION_ENABLE
+    HandleStaticBindingMap();
 #endif
 }
 
-#ifdef FEATURE_P2P_ADMISSION_SUPPORT
-void DhcpServerStub::HandleP2pAdmissionMap()
+#ifdef FEATURE_STATIC_IP_RESERVATION_ENABLE
+void DhcpServerStub::HandleStaticBindingMap()
 {
     handleFuncMap[static_cast<uint32_t>(DhcpServerInterfaceCode::DHCP_SERVER_SVR_CMD_PUT_STATIC_BINDING)] =
         [this](uint32_t code, MessageParcel &data, MessageParcel &reply, MessageOption &option) {

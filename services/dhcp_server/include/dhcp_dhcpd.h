@@ -23,7 +23,7 @@ int StartDhcpServerMain(const std::string& ifName, const std::string& netMask, c
     const std::string& localIp);
 int StopDhcpServerMain();
 int RegisterDeviceConnectCallBack(DeviceConnectFun fun);
-#ifdef FEATURE_P2P_ADMISSION_SUPPORT
+#ifdef FEATURE_STATIC_IP_RESERVATION_ENABLE
 int RequestDhcpServerStaticBinding(const std::string& ifName, const std::string& macAddr, std::string& ipAddr);
 int RemoveDhcpServerStaticBinding(const std::string& ifName, const std::string& macAddr);
 #endif

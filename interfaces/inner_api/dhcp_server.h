@@ -42,7 +42,7 @@ public:
     virtual ErrCode UpdateLeasesTime(const std::string& leaseTime) = 0;
     virtual ErrCode StopServerSa(void) = 0;
 
-#ifdef FEATURE_P2P_ADMISSION_SUPPORT
+#ifdef FEATURE_STATIC_IP_RESERVATION_ENABLE
     /**
      * @Description : Put a static ip binding for the given mac on the interface. The ip is
      * assigned by dhcp server: the existing binding of the mac is reused, otherwise its

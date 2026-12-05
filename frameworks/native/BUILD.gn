@@ -143,8 +143,8 @@ if (defined(ohos_lite)) {
       ":dhcp_sdk_header",
     ]
     defines = []
-    if (dhcp_feature_p2p_admission) {
-      defines += [ "FEATURE_P2P_ADMISSION_SUPPORT" ]
+    if (dhcp_feature_static_ip_reservation_enable) {
+      defines += [ "FEATURE_STATIC_IP_RESERVATION_ENABLE" ]
     }
     deps = [ "$DHCP_ROOT_DIR/services/utils:dhcp_utils" ]
     external_deps = [
@@ -181,8 +181,8 @@ if (defined(ohos_lite)) {
       "samgr:samgr_proxy",
     ]
     defines = []
-    if (dhcp_feature_p2p_admission) {
-      defines += [ "FEATURE_P2P_ADMISSION_SUPPORT" ]
+    if (dhcp_feature_static_ip_reservation_enable) {
+      defines += [ "FEATURE_STATIC_IP_RESERVATION_ENABLE" ]
     }
     cflags_cc = memory_optimization_cflags_cc
     cflags_cc += [

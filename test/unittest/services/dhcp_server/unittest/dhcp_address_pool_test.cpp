@@ -441,7 +441,7 @@ HWTEST_F(DhcpAddressPoolTest, DeleteMacInLeaseTest, TestSize.Level0)
     EXPECT_EQ(RET_ERROR, DeleteMacInLease(&pool, nullptr));
     EXPECT_EQ(RET_SUCCESS, DeleteMacInLease(&pool, &lease));
 }
-#ifdef FEATURE_P2P_ADMISSION_SUPPORT
+#ifdef FEATURE_STATIC_IP_RESERVATION_ENABLE
 HWTEST_F(DhcpAddressPoolTest, StaticBindingAllocTest, TestSize.Level0)
 {
     ASSERT_TRUE(SamplePoolConfig());

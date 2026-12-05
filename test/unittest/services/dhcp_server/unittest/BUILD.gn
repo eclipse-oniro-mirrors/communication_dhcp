@@ -58,7 +58,7 @@ ohos_unittest("dhcp_server_unittest") {
     "system_func_mock.cpp",
   ]
 
-  if (dhcp_feature_p2p_admission) {
+  if (dhcp_feature_static_ip_reservation_enable) {
     sources += [ "$DHCP_ROOT_DIR/services/dhcp_server/src/dhcp_s_server_static_binding.cpp" ]
   }
 
@@ -128,8 +128,8 @@ ohos_unittest("dhcp_server_unittest") {
     "protected = public",
   ]
 
-  if (dhcp_feature_p2p_admission) {
-    defines += [ "FEATURE_P2P_ADMISSION_SUPPORT" ]
+  if (dhcp_feature_static_ip_reservation_enable) {
+    defines += [ "FEATURE_STATIC_IP_RESERVATION_ENABLE" ]
   }
 
   if (dhcp_hilog_enable) {

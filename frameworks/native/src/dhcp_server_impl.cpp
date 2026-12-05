@@ -179,7 +179,7 @@ ErrCode DhcpServerImpl::GetDhcpClientInfos(const std::string& ifname, std::vecto
     return client_->GetDhcpClientInfos(ifname, dhcpClientInfo);
 }
 
-#ifdef FEATURE_P2P_ADMISSION_SUPPORT
+#ifdef FEATURE_STATIC_IP_RESERVATION_ENABLE
 ErrCode DhcpServerImpl::PutStaticBinding(const std::string& ifname, const std::string& macAddr, std::string& ipAddr)
 {
     std::lock_guard<std::mutex> lock(mutex_);

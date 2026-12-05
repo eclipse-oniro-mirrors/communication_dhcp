@@ -2077,7 +2077,7 @@ int FreeServerContext(PDhcpServerContext *ctx)
     return RET_SUCCESS;
 }
 
-#ifdef FEATURE_P2P_ADMISSION_SUPPORT
+#ifdef FEATURE_STATIC_IP_RESERVATION_ENABLE
 DhcpAddressPool *GetServerAddressPool(PDhcpServerContext ctx)
 {
     ServerContext *srvIns = GetServerInstance(ctx);

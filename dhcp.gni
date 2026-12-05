@@ -21,7 +21,7 @@ declare_args() {
   IPV4_DNS_PRI = "8.8.8.8"
   IPV4_DNS_SEC = "8.8.4.4"
   dhcpv6_feature_enable = true
-  dhcp_feature_p2p_admission = false
+  dhcp_feature_static_ip_reservation_enable = false
 }
 
 memory_optimization_cflags = [

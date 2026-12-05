@@ -46,7 +46,7 @@ public:
     ErrCode GetDhcpClientInfos(const std::string& ifname, std::vector<std::string>& dhcpClientInfo) override;
     ErrCode UpdateLeasesTime(const std::string& leaseTime) override;
     ErrCode StopServerSa(void) override;
-#ifdef FEATURE_P2P_ADMISSION_SUPPORT
+#ifdef FEATURE_STATIC_IP_RESERVATION_ENABLE
     ErrCode PutStaticBinding(const std::string& ifname, const std::string& macAddr, std::string& ipAddr) override;
     ErrCode RemoveStaticBinding(const std::string& ifname, const std::string& macAddr) override;
 #endif

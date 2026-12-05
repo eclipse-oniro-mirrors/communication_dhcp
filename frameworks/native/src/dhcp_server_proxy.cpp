@@ -260,7 +260,7 @@ ErrCode DhcpServerProxy::SetDhcpName(const std::string& ifname, const std::strin
     return DHCP_E_SUCCESS;
 }
 
-#ifdef FEATURE_P2P_ADMISSION_SUPPORT
+#ifdef FEATURE_STATIC_IP_RESERVATION_ENABLE
 ErrCode DhcpServerProxy::PutStaticBinding(const std::string& ifname, const std::string& macAddr, std::string& ipAddr)
 {
     DHCP_LOGI("DhcpServerProxy enter PutStaticBinding mRemoteDied:%{public}d", mRemoteDied);
