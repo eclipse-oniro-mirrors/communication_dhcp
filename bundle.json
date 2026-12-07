@@ -40,6 +40,7 @@
         "syscap": [
         ],
         "features": [
+            "dhcp_feature_static_ip_reservation_enable"
         ],
         "adapted_system_type": [
             "small",

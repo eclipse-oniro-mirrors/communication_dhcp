@@ -58,6 +58,10 @@ ohos_unittest("dhcp_server_unittest") {
     "system_func_mock.cpp",
   ]
 
+  if (dhcp_feature_static_ip_reservation_enable) {
+    sources += [ "$DHCP_ROOT_DIR/services/dhcp_server/src/dhcp_s_server_static_binding.cpp" ]
+  }
+
   include_dirs = [
     "$DHCP_ROOT_DIR/frameworks/native/include",
     "$DHCP_ROOT_DIR/frameworks/native/interfaces",
@@ -123,6 +127,10 @@ ohos_unittest("dhcp_server_unittest") {
     "private = public",
     "protected = public",
   ]
+
+  if (dhcp_feature_static_ip_reservation_enable) {
+    defines += [ "FEATURE_STATIC_IP_RESERVATION_ENABLE" ]
+  }
 
   if (dhcp_hilog_enable) {
     external_deps += [ "hilog:libhilog" ]

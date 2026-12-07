@@ -354,6 +354,47 @@ void FreeSeverResources(void)
     }
 }
 
+#ifdef FEATURE_STATIC_IP_RESERVATION_ENABLE
+/* 锁内摘下 g_dhcpServer，摘到者独占所有权，避免锁外释放造成 UAF/重复释放 */
+static PDhcpServerContext DetachServerContext(void)
+{
+    std::lock_guard<std::mutex> lock(g_dhcpConfigMutex);
+    PDhcpServerContext ctx = g_dhcpServer;
+    g_dhcpServer = nullptr;
+    return ctx;
+}
+
+/* 释放已摘下的 context，调用方必须已经把它从全局摘掉 */
+static void FreeDetachedResources(PDhcpServerContext ctx)
+{
+    FreeArguments();
+    FreeLocalConfig();
+    if (ctx != nullptr && FreeServerContext(&ctx) != RET_SUCCESS) {
+        DHCP_LOGE("Free server context failed!");
+    }
+}
+
+/* 启动 server，成功后才在锁内发布 g_dhcpServer */
+static int StartServerAndPublish(void)
+{
+    PDhcpServerContext server = InitializeServer(&g_dhcpConfig);
+    if (server == nullptr) {
+        DHCP_LOGE("failed to initialize dhcp server.");
+        FreeDetachedResources(server);
+        return 1;
+    }
+    RegisterDhcpCallback(server, ServerActionCallback);
+    RegisterDeviceChangedCallback(server, deviceConnectFun);
+    if (StartDhcpServer(server) != RET_SUCCESS) {
+        FreeDetachedResources(server);
+        return 1;
+    }
+    std::lock_guard<std::mutex> lock(g_dhcpConfigMutex);
+    g_dhcpServer = server;
+    return 0;
+}
+#endif
+
 int StartDhcpServerMain(const std::string& ifName, const std::string& netMask, const std::string& ipRange,
     const std::string& localIp)
 {
@@ -384,6 +425,9 @@ int StartDhcpServerMain(const std::string& ifName, const std::string& netMask, c
             return 1;
         }
     }
+#ifdef FEATURE_STATIC_IP_RESERVATION_ENABLE
+    return StartServerAndPublish();
+#else
     g_dhcpServer = InitializeServer(&g_dhcpConfig);
     if (g_dhcpServer == nullptr) {
         DHCP_LOGE("failed to initialize dhcp server.");
@@ -398,17 +442,31 @@ int StartDhcpServerMain(const std::string& ifName, const std::string& netMask, c
         return 1;
     }
     return 0;
+#endif
 }
 
 int StopDhcpServerMain()
 {
     DHCP_LOGI("StopDhcpServerMain.");
+#ifdef FEATURE_STATIC_IP_RESERVATION_ENABLE
+    /* 先摘指针，并发的 Stop 只有一个能拿到 ctx */
+    PDhcpServerContext ctx = DetachServerContext();
+    if (ctx == nullptr) {
+        return 0;
+    }
+    if (StopDhcpServer(ctx) != RET_SUCCESS) {
+        DHCP_LOGE("stop dhcp server failed.");
+    }
+    FreeDetachedResources(ctx);
+    return 0;
+#else
     if (StopDhcpServer(g_dhcpServer) != RET_SUCCESS) {
         FreeSeverResources();
         return 1;
     }
     FreeSeverResources();
     return 0;
+#endif
 }
 
 int RegisterDeviceConnectCallBack(DeviceConnectFun fun)
@@ -417,3 +475,53 @@ int RegisterDeviceConnectCallBack(DeviceConnectFun fun)
     deviceConnectFun = fun;
     return 0;
 }
+
+#ifdef FEATURE_STATIC_IP_RESERVATION_ENABLE
+int RequestDhcpServerStaticBinding(const std::string& ifName, const std::string& macAddr, std::string& ipAddr)
+{
+    std::lock_guard<std::mutex> lock(g_dhcpConfigMutex);
+    if (g_dhcpServer == nullptr) {
+        DHCP_LOGE("dhcp server is not running.");
+        return RET_FAILED;
+    }
+    if (ifName != g_dhcpConfig.ifname) {
+        DHCP_LOGE("ifname is not matched.");
+        return RET_FAILED;
+    }
+    uint8_t mac[DHCP_HWADDR_LENGTH] = {0};
+    if (ParseMacAddress(macAddr.c_str(), mac) != DHCP_TRUE) {
+        DHCP_LOGE("mac address is invalid.");
+        return RET_FAILED;
+    }
+    uint32_t ip = 0;
+    if (RequestServerStaticBinding(g_dhcpServer, mac, &ip) != RET_SUCCESS) {
+        return RET_FAILED;
+    }
+    const char *ipStr = ParseStrIp(ip);
+    if (ipStr == nullptr) {
+        DHCP_LOGE("parse assigned ip failed.");
+        return RET_FAILED;
+    }
+    ipAddr = ipStr;
+    return RET_SUCCESS;
+}
+
+int RemoveDhcpServerStaticBinding(const std::string& ifName, const std::string& macAddr)
+{
+    std::lock_guard<std::mutex> lock(g_dhcpConfigMutex);
+    if (g_dhcpServer == nullptr) {
+        DHCP_LOGE("dhcp server is not running.");
+        return RET_FAILED;
+    }
+    if (ifName != g_dhcpConfig.ifname) {
+        DHCP_LOGE("ifname is not matched.");
+        return RET_FAILED;
+    }
+    uint8_t mac[DHCP_HWADDR_LENGTH] = {0};
+    if (ParseMacAddress(macAddr.c_str(), mac) != DHCP_TRUE) {
+        DHCP_LOGE("mac address is invalid.");
+        return RET_FAILED;
+    }
+    return RemoveServerStaticBinding(g_dhcpServer, mac);
+}
+#endif

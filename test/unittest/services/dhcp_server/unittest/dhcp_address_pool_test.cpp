@@ -441,5 +441,56 @@ HWTEST_F(DhcpAddressPoolTest, DeleteMacInLeaseTest, TestSize.Level0)
     EXPECT_EQ(RET_ERROR, DeleteMacInLease(&pool, nullptr));
     EXPECT_EQ(RET_SUCCESS, DeleteMacInLease(&pool, &lease));
 }
+#ifdef FEATURE_STATIC_IP_RESERVATION_ENABLE
+HWTEST_F(DhcpAddressPoolTest, StaticBindingAllocTest, TestSize.Level0)
+{
+    ASSERT_TRUE(SamplePoolConfig());
+    uint8_t testMac[DHCP_HWADDR_LENGTH] = {0x02, 0x00, 0x00, 0x00, 0x00, 0x01, 0};
+    uint32_t staticIp = RequestStaticAddress(&testPool, testMac);
+    EXPECT_NE(staticIp, 0u);
+    EXPECT_EQ(RequestStaticAddress(&testPool, testMac), staticIp);
+    EXPECT_EQ(RemoveStaticBinding(&testPool, testMac), RET_SUCCESS);
+    EXPECT_EQ(RemoveStaticBinding(&testPool, testMac), RET_FAILED);
+}
+
+HWTEST_F(DhcpAddressPoolTest, StaticBindingLimitTest, TestSize.Level0)
+{
+    ASSERT_TRUE(SamplePoolConfig());
+    /* Keep in sync with MAX_STATIC_BINDING_NUM. */
+    constexpr uint32_t maxStaticNum = 32;
+    uint8_t testMac[DHCP_HWADDR_LENGTH] = {0x02, 0x00, 0x00, 0x00, 0x00, 0x00, 0};
+    uint8_t firstMac[DHCP_HWADDR_LENGTH] = {0};
+    uint32_t firstIp = 0;
+    for (uint32_t i = 0; i < maxStaticNum; ++i) {
+        testMac[4] = static_cast<uint8_t>(i >> 8);
+        testMac[5] = static_cast<uint8_t>(i);
+        uint32_t ip = RequestStaticAddress(&testPool, testMac);
+        EXPECT_NE(ip, 0u);
+        if (i == 0) {
+            firstIp = ip;
+            EXPECT_EQ(EOK, memcpy_s(firstMac, sizeof(firstMac), testMac, DHCP_HWADDR_LENGTH));
+        }
+    }
+    uint8_t newMac[DHCP_HWADDR_LENGTH] = {0x03, 0x00, 0x00, 0x00, 0x00, 0x01, 0};
+    EXPECT_EQ(RequestStaticAddress(&testPool, newMac), 0u);
+    EXPECT_EQ(RequestStaticAddress(&testPool, firstMac), firstIp);
+    EXPECT_EQ(RemoveStaticBinding(&testPool, firstMac), RET_SUCCESS);
+    EXPECT_NE(RequestStaticAddress(&testPool, newMac), 0u);
+}
+
+HWTEST_F(DhcpAddressPoolTest, StaticBindingPoolExhaustedTest, TestSize.Level0)
+{
+    ASSERT_TRUE(SamplePoolConfig());
+    testPool.addressRange.beginAddress = ParseIpAddr("192.168.100.100");
+    testPool.addressRange.endAddress = ParseIpAddr("192.168.100.102");
+    uint8_t testMac[DHCP_HWADDR_LENGTH] = {0x02, 0x00, 0x00, 0x00, 0x00, 0x00, 0};
+    for (uint32_t i = 0; i < 3; ++i) {
+        testMac[5] = static_cast<uint8_t>(i + 1);
+        EXPECT_NE(RequestStaticAddress(&testPool, testMac), 0u);
+    }
+    testMac[5] = 0x04;
+    EXPECT_EQ(RequestStaticAddress(&testPool, testMac), 0u);
+}
+#endif
 }
 }

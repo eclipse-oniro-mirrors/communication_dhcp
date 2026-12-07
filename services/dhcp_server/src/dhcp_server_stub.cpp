@@ -76,7 +76,50 @@ void DhcpServerStub::InitHandleMap()
         [this](uint32_t code, MessageParcel &data, MessageParcel &reply, MessageOption &option) {
             return OnStopServerSa(code, data, reply, option);
         };
+#ifdef FEATURE_STATIC_IP_RESERVATION_ENABLE
+    HandleStaticBindingMap();
+#endif
 }
+
+#ifdef FEATURE_STATIC_IP_RESERVATION_ENABLE
+void DhcpServerStub::HandleStaticBindingMap()
+{
+    handleFuncMap[static_cast<uint32_t>(DhcpServerInterfaceCode::DHCP_SERVER_SVR_CMD_PUT_STATIC_BINDING)] =
+        [this](uint32_t code, MessageParcel &data, MessageParcel &reply, MessageOption &option) {
+            return OnPutStaticBinding(code, data, reply, option);
+        };
+    handleFuncMap[static_cast<uint32_t>(DhcpServerInterfaceCode::DHCP_SERVER_SVR_CMD_REMOVE_STATIC_BINDING)] =
+        [this](uint32_t code, MessageParcel &data, MessageParcel &reply, MessageOption &option) {
+            return OnRemoveStaticBinding(code, data, reply, option);
+        };
+}
+
+int DhcpServerStub::OnPutStaticBinding(uint32_t code, MessageParcel &data, MessageParcel &reply,
+    MessageOption &option)
+{
+    std::string macAddr = data.ReadString();
+    std::string ifname = data.ReadString();
+    DHCP_LOGI("OnPutStaticBinding, ifname:%{public}s", ifname.c_str());
+    std::string ipAddr;
+    ErrCode ret = PutStaticBinding(ifname, macAddr, ipAddr);
+    reply.WriteInt32(0);
+    reply.WriteInt32(ret);
+    reply.WriteString(ipAddr);
+    return 0;
+}
+
+int DhcpServerStub::OnRemoveStaticBinding(uint32_t code, MessageParcel &data, MessageParcel &reply,
+    MessageOption &option)
+{
+    std::string macAddr = data.ReadString();
+    std::string ifname = data.ReadString();
+    DHCP_LOGI("OnRemoveStaticBinding, ifname:%{public}s", ifname.c_str());
+    ErrCode ret = RemoveStaticBinding(ifname, macAddr);
+    reply.WriteInt32(0);
+    reply.WriteInt32(ret);
+    return 0;
+}
+#endif
 
 int DhcpServerStub::OnRemoteRequest(uint32_t code, MessageParcel &data, MessageParcel &reply, MessageOption &option)
 {

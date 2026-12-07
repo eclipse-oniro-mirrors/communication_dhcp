@@ -28,6 +28,9 @@
 #include "dhcp_errcode.h"
 #include "dhcp_logger.h"
 #include "dhcp_dhcpd.h"
+#ifdef FEATURE_STATIC_IP_RESERVATION_ENABLE
+#include "dhcp_s_define.h"
+#endif
 #include "securec.h"
 #include "dhcp_function.h"
 #include "dhcp_permission_utils.h"
@@ -228,6 +231,55 @@ ErrCode DhcpServerServiceImpl::StartDhcpServer(const std::string& ifname)
     }
     return ErrCode(ret);
 }
+
+#ifdef FEATURE_STATIC_IP_RESERVATION_ENABLE
+ErrCode DhcpServerServiceImpl::PutStaticBinding(const std::string& ifname, const std::string& macAddr,
+    std::string& ipAddr)
+{
+    DHCP_LOGI("PutStaticBinding ifname:%{public}s", ifname.c_str());
+    if (!DhcpPermissionUtils::VerifyIsNativeProcess()) {
+        DHCP_LOGE("PutStaticBinding:NOT NATIVE PROCESS, PERMISSION_DENIED!");
+        return DHCP_E_PERMISSION_DENIED;
+    }
+    if (!DhcpPermissionUtils::VerifyDhcpNetworkPermission("ohos.permission.NETWORK_DHCP")) {
+        DHCP_LOGE("PutStaticBinding:VerifyDhcpNetworkPermission PERMISSION_DENIED!");
+        return DHCP_E_PERMISSION_DENIED;
+    }
+    if (ifname.empty() || macAddr.empty()) {
+        DHCP_LOGE("PutStaticBinding error, ifname or macAddr is empty!");
+        return DHCP_E_INVALID_PARAM;
+    }
+    int ret = RequestDhcpServerStaticBinding(ifname, macAddr, ipAddr);
+    if (ret != RET_SUCCESS) {
+        DHCP_LOGE("PutStaticBinding failed, ret:%{public}d", ret);
+        return DHCP_E_FAILED;
+    }
+    return DHCP_E_SUCCESS;
+}
+
+ErrCode DhcpServerServiceImpl::RemoveStaticBinding(const std::string& ifname, const std::string& macAddr)
+{
+    DHCP_LOGI("RemoveStaticBinding ifname:%{public}s", ifname.c_str());
+    if (!DhcpPermissionUtils::VerifyIsNativeProcess()) {
+        DHCP_LOGE("RemoveStaticBinding:NOT NATIVE PROCESS, PERMISSION_DENIED!");
+        return DHCP_E_PERMISSION_DENIED;
+    }
+    if (!DhcpPermissionUtils::VerifyDhcpNetworkPermission("ohos.permission.NETWORK_DHCP")) {
+        DHCP_LOGE("RemoveStaticBinding:VerifyDhcpNetworkPermission PERMISSION_DENIED!");
+        return DHCP_E_PERMISSION_DENIED;
+    }
+    if (ifname.empty() || macAddr.empty()) {
+        DHCP_LOGE("RemoveStaticBinding error, ifname or macAddr is empty!");
+        return DHCP_E_FAILED;
+    }
+    int ret = RemoveDhcpServerStaticBinding(ifname, macAddr);
+    if (ret != RET_SUCCESS) {
+        DHCP_LOGE("RemoveStaticBinding failed, ret:%{public}d", ret);
+        return DHCP_E_FAILED;
+    }
+    return DHCP_E_SUCCESS;
+}
+#endif
 
 void DhcpServerServiceImpl::DeviceInfoCallBack(const std::string& ifname)
 {

@@ -2076,3 +2076,11 @@ int FreeServerContext(PDhcpServerContext *ctx)
     *ctx = nullptr;
     return RET_SUCCESS;
 }
+
+#ifdef FEATURE_STATIC_IP_RESERVATION_ENABLE
+DhcpAddressPool *GetServerAddressPool(PDhcpServerContext ctx)
+{
+    ServerContext *srvIns = GetServerInstance(ctx);
+    return srvIns ? &srvIns->addressPool : nullptr;
+}
+#endif

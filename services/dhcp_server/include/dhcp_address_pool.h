@@ -73,7 +73,11 @@ AddressBinding *QueryBinding(uint8_t macAddr[DHCP_HWADDR_LENGTH], PDhcpOptionLis
 void SetDistributeMode(int mode);
 int GetDistributeMode(void);
 int DeleteMacInLease(DhcpAddressPool *pool, AddressBinding *lease);
-
+#ifdef FEATURE_STATIC_IP_RESERVATION_ENABLE
+int AddStaticBinding(DhcpAddressPool *pool, uint8_t macAddr[DHCP_HWADDR_LENGTH], uint32_t ipAddress);
+uint32_t RequestStaticAddress(DhcpAddressPool *pool, uint8_t macAddr[DHCP_HWADDR_LENGTH]);
+int RemoveStaticBinding(DhcpAddressPool *pool, uint8_t macAddr[DHCP_HWADDR_LENGTH]);
+#endif
 #ifdef __cplusplus
 }
 #endif
